@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block content %}
+<div class="row">
+  <div class="col-md-4">
+    {% if book.cover_image_path %}
+    <img src="{{ url_for('media.serve_upload', filename=book.cover_image_path) }}" class="img-fluid rounded shadow" alt="封面">
+    {% else %}
+    <div class="book-cover-placeholder-lg bg-light rounded d-flex align-items-center justify-content-center text-muted">暂无封面</div>
+    {% endif %}
+  </div>
+  <div class="col-md-8">
+    <h2>{{ book.title }}</h2>
+    <p><strong>作者：</strong>{{ book.author }}</p>
+    <p><strong>ISBN：</strong>{{ book.isbn }}</p>
+    <p><strong>分类：</strong>{{ book.category_name }}</p>
+    <p><strong>出版社：</strong>{{ book.publisher or '—' }}</p>
+    <p><strong>库存：</strong>
+      可借 <strong>{{ book.effective_available }}</strong> / 共 {{ book.total_copies }}
+      {% if book.pending_reservations > 0 %}
+      <span class="text-muted">（馆藏可借 {{ book.available_copies }}，其中 {{ book.pending_reservations }} 本已被预定待取）</span>
+      {% endif %}
+    </p>
+    <p>{{ book.description }}</p>
+
+    <div class="d-flex gap-2 flex-wrap mb-3">
+      {% if session.get('role') == 'student' %}
+        {% if my_reservation %}
+        <form method="post" action="{{ url_for('reserve.pickup_reservation', reservation_id=my_reservation.reservation_id) }}">
+          <button class="btn btn-success">取预定书</button>
+        </form>
+        <span class="align-self-center text-muted small">预定有效期至 {{ my_reservation.expire_date }}</span>
+        {% else %}
+          {% if book.effective_available > 0 %}
+          <form method="post" action="{{ url_for('borrow.student_borrow', book_id=book.book_id) }}">
+            <button class="btn btn-primary">在线借书</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{{ url_for('reserve.reserve_book', book_id=book.book_id) }}">
+            <button class="btn btn-outline-warning">预定</button>
+          </form>
+        {% endif %}
+      {% endif %}
+      {% if session.get('role') == 'librarian' %}
+      <a href="{{ url_for('books.edit_book', book_id=book.book_id) }}" class="btn btn-outline-secondary">编辑</a>
+      <form method="post" action="{{ url_for('books.delete_book', book_id=book.book_id) }}" class="d-inline" onsubmit="return confirm('确定删除该图书？')">
+        <button class="btn btn-outline-danger">删除</button>
+      </form>
+      {% endif %}
+      {% if book.ebook_file_path %}
+      <a href="{{ url_for('media.serve_upload', filename=book.ebook_file_path) }}" class="btn btn-outline-info" target="_blank">下载电子书</a>
+      {% endif %}
+    </div>
+
+    {% if book.intro_video_path %}
+    <div class="mb-3">
+      <h5>介绍视频</h5>
+      <video controls class="w-100" style="max-height:360px">
+        <source src="{{ url_for('media.serve_upload', filename=book.intro_video_path) }}">
+      </video>
+    </div>
+    {% endif %}
+
+    {% if session.get('role') == 'librarian' %}
+    <div class="card mt-3">
+      <div class="card-header">上传媒体（图片/视频/文件）</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('books.upload_media', book_id=book.book_id) }}" enctype="multipart/form-data">
+          <div class="mb-2"><label class="form-label">封面图片</label><input type="file" name="cover" class="form-control" accept="image/*"></div>
+          <div class="mb-2"><label class="form-label">介绍视频</label><input type="file" name="video" class="form-control" accept="video/*"></div>
+          <div class="mb-2"><label class="form-label">电子书/PDF</label><input type="file" name="ebook" class="form-control" accept=".pdf,.epub,.doc,.docx,.txt"></div>
+          <button class="btn btn-sm btn-primary">上传</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if media %}
+    <h5 class="mt-4">媒体资源记录</h5>
+    <ul class="list-group">
+      {% for m in media %}
+      <li class="list-group-item d-flex justify-content-between">
+        <span>{{ m.media_type }} - {{ m.file_name }}</span>
+        <a href="{{ url_for('media.serve_upload', filename=m.file_path) }}" target="_blank">查看</a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

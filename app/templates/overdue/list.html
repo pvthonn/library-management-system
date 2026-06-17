@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}违期记录{% endblock %}
+{% block content %}
+<h2>违期与罚金</h2>
+{% if session.get('role') == 'student' %}
+<p class="text-muted">以下为您的违期记录。已归还但未缴清的罚金，可在此在线缴纳。</p>
+{% endif %}
+<table class="table table-striped mt-3">
+  <thead>
+    <tr>
+      <th>编号</th>
+      {% if session.get('role')=='librarian' %}<th>学生</th>{% endif %}
+      <th>书名</th><th>应还日期</th><th>归还日期</th><th>违期天数</th><th>罚金(元)</th><th>状态</th><th>操作</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for r in records %}
+  <tr>
+    <td>{{ r.overdue_id }}</td>
+    {% if session.get('role')=='librarian' %}<td>{{ r.student_name }} ({{ r.student_id }})</td>{% endif %}
+    <td>{{ r.title }}</td>
+    <td>{{ r.due_date }}</td>
+    <td>{{ r.return_date.strftime('%Y-%m-%d') if r.return_date else '—' }}</td>
+    <td>{{ r.overdue_days }}</td>
+    <td>{{ '%.2f'|format(r.fine_amount) }}</td>
+    <td><span class="badge bg-{{ 'success' if r.status=='已缴纳' else 'danger' }}">{{ r.status }}</span></td>
+    <td>
+      {% if r.status=='未缴纳' %}
+      <form method="post" action="{{ url_for('overdue.pay_fine', overdue_id=r.overdue_id) }}" class="d-inline" onsubmit="return confirm('确认缴纳罚金 {{ '%.2f'|format(r.fine_amount) }} 元？')">
+        <button class="btn btn-sm btn-primary">{{ '在线缴罚金' if session.get('role')=='student' else '标记已缴' }}</button>
+      </form>
+      {% else %}—{% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="9" class="text-muted">暂无违期记录</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

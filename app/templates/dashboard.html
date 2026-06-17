@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}首页 - 图书馆管理系统{% endblock %}
+{% block content %}
+<h2>欢迎，{{ session.get('name') }}</h2>
+<div class="row g-3 mt-2">
+  {% if session.get('role') == 'student' %}
+  <div class="col-md-4"><div class="card text-bg-info"><div class="card-body"><h5>在借图书</h5><p class="display-6">{{ stats.borrowing or 0 }}</p><a href="{{ url_for('borrow.list_borrows') }}" class="small text-white">去还书 →</a></div></div></div>
+  <div class="col-md-4"><div class="card text-bg-warning"><div class="card-body"><h5>待取预定</h5><p class="display-6">{{ stats.reserving or 0 }}</p></div></div></div>
+  <div class="col-md-4"><div class="card text-bg-danger"><div class="card-body"><h5>未缴罚金</h5><p class="display-6">{{ stats.unpaid_fines or 0 }}</p><a href="{{ url_for('overdue.list_overdue') }}" class="small text-white">去缴费 →</a></div></div></div>
+  {% else %}
+  <div class="col-md-3"><div class="card text-bg-primary"><div class="card-body"><h5>馆藏图书</h5><p class="display-6">{{ stats.total_books or 0 }}</p></div></div></div>
+  <div class="col-md-3"><div class="card text-bg-info"><div class="card-body"><h5>在借数量</h5><p class="display-6">{{ stats.active_borrows or 0 }}</p></div></div></div>
+  <div class="col-md-3"><div class="card text-bg-warning"><div class="card-body"><h5>待取预定</h5><p class="display-6">{{ stats.pending_reserves or 0 }}</p></div></div></div>
+  <div class="col-md-3"><div class="card text-bg-danger"><div class="card-body"><h5>未缴罚金</h5><p class="display-6">{{ stats.unpaid_fines or 0 }}</p></div></div></div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,184 @@
+% !TEX program = xelatex
+\documentclass[12pt,a4paper]{ctexart}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    urlcolor=blue!70!black,
+    citecolor=blue!60!black
+}
+
+\graphicspath{{./}{screenshots/}}
+
+\title{\textbf{数据库系统及应用\\课程设计需求分析与概要设计}}
+\author{学号：PB23111575 \quad 姓名：赵昶斌\\[0.4em]\large 课题：图书馆信息管理系统}
+\date{2026年6月}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\newpage
+\tableofcontents
+\newpage
+
+\section{项目背景与目标}
+
+随着高校馆藏规模不断扩大，传统手工登记方式难以满足图书检索、借阅、预定与违期管理等需求。本项目基于 \textbf{B/S 架构}，使用 \textbf{Python Flask + MySQL 8.0} 实现图书馆信息管理系统，支持学生自助借还书、预定取书、在线缴纳违期罚金，以及馆员图书维护与媒体资源管理。
+
+\section{需求分析}
+
+\subsection{数据需求}
+
+系统管理以下核心实体：学生、图书管理员、图书（含分类名称 \texttt{category\_name}）、借阅记录、预定记录、违期记录、媒体资源（图片/视频/文件）。
+
+\subsection{功能需求}
+
+\textbf{学生端：}登录、浏览搜索图书、在线借书、预定与取书、自助还书、在线缴违期罚金、查看个人记录。
+
+\textbf{馆员端：}图书增删改查、上传封面/视频/电子书、代办借还、代收罚金、用户管理、统计查询。
+
+\subsection{非功能需求}
+
+数据库平台 MySQL 8.0；架构 B/S；后端 Python Flask；密码哈希与 Session 鉴权；数据库模式满足 3NF；实现存储过程、函数、触发器与事务。
+
+\section{概要设计}
+
+\subsection{系统架构}
+
+浏览器（Bootstrap 5）$\rightarrow$ Flask 应用层 $\rightarrow$ MySQL 数据库 $\rightarrow$ 文件系统（\texttt{uploads/}）。
+
+\subsection{E-R 图}
+
+概要设计中将图书分类作为图书实体的属性 \texttt{category\_name} 表示；逻辑实现中仍使用 \texttt{book\_category} 表以满足第三范式。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{er_diagram.png}
+    \caption{图书馆信息管理系统 E-R 图（7 个实体）}
+    \label{fig:er}
+\end{figure}
+
+主要联系：学生 1:N 借阅/预定；图书 1:N 借阅/预定/媒体；借阅 1:1 违期；馆员 1:N 办理借还；学生缴纳罚金（虚线联系）。
+
+\section{数据库逻辑设计}
+
+\subsection{关系模式摘要}
+
+共 8 张表：\texttt{student}、\texttt{librarian}、\texttt{book\_category}、\texttt{book}、\texttt{borrow\_record}、\texttt{reservation}、\texttt{overdue\_record}、\texttt{media\_asset}。
+
+\subsection{第三范式说明}
+
+图书分类独立为 \texttt{book\_category} 表，消除 \texttt{book} 表中 \texttt{book\_id} $\rightarrow$ \texttt{category\_id} $\rightarrow$ \texttt{category\_name} 的传递依赖；违期信息独立为 \texttt{overdue\_record} 表。
+
+\subsection{存储过程、函数、触发器与事务}
+
+\begin{table}[H]
+    \centering
+    \caption{数据库高级对象}
+    \begin{tabular}{@{}llp{7.5cm}@{}}
+        \toprule
+        类型 & 名称 & 说明 \\
+        \midrule
+        存储过程 & \texttt{sp\_borrow\_book} & 事务内办理借书并减库存 \\
+        存储过程 & \texttt{sp\_return\_book} & 馆员/学生归还，可选缴罚金 \\
+        存储过程 & \texttt{sp\_fulfill\_reservation} & 预定取书 \\
+        存储过程 & \texttt{sp\_pay\_overdue\_fine} & 缴纳违期罚金 \\
+        函数 & \texttt{fn\_calc\_overdue\_fine} & 按 0.5 元/天计算罚金 \\
+        触发器 & \texttt{trg\_return\_after\_update} & 归还时恢复库存并写违期 \\
+        触发器 & \texttt{trg\_borrow\_after\_insert} & 库存为 0 时取消待取预定 \\
+        事务 & 上述存储过程内部 & \texttt{START TRANSACTION} … \texttt{COMMIT/ROLLBACK} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\section{系统实现与代码仓库}
+
+\subsection{项目结构}
+
+\texttt{library-system/} 目录包含 \texttt{sql/}（建表与高级对象）、\texttt{app/}（Flask 路由与模板）、\texttt{uploads/}（媒体文件）、\texttt{docs/}（文档与截图）、\texttt{scripts/}（初始化脚本）。
+
+\subsection{GitHub 仓库地址}
+
+\begin{itemize}
+    \item 仓库主页：\url{https://github.com/pvthonn/library-management-system}
+    \item 克隆命令：\texttt{git clone https://github.com/pvthonn/library-management-system.git}
+\end{itemize}
+
+\subsection{部署与运行}
+
+\begin{verbatim}
+powershell -ExecutionPolicy Bypass -File scripts/init_db.ps1
+pip install -r requirements.txt
+python run.py
+\end{verbatim}
+
+浏览器访问 \url{http://127.0.0.1:5000}。
+
+\section{运行结果展示}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{screenshot_01.png}
+    \caption{学生登录后首页仪表盘（在借、预定、未缴罚金统计）}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{screenshot_02.png}
+    \caption{图书详情页（库存、借书、预定）}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{screenshot_03.png}
+    \caption{学生在线借书成功提示}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{screenshot_04.png}
+    \caption{学生借阅记录与自助还书}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{screenshot_05.png}
+    \caption{馆员首页统计（馆藏、在借、预定、罚金）}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{screenshot_06.png}
+    \caption{馆员添加图书与上传媒体（封面/视频/电子书）}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{screenshot_07.png}
+    \caption{馆员借阅管理（确认归还、代收罚金）}
+\end{figure}
+
+\section{测试账号}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}lll@{}}
+        \toprule
+        角色 & 账号 & 密码 \\
+        \midrule
+        学生 & PB23111575 & 123456 \\
+        馆员 & LIB001 & 123456 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\end{document}

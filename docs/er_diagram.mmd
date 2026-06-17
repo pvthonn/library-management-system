@@ -1,0 +1,67 @@
+erDiagram
+    STUDENT ||--o{ BORROW_RECORD : borrows
+    STUDENT ||--o{ RESERVATION : reserves
+    STUDENT ||--o{ OVERDUE_RECORD : pays
+    BOOK ||--o{ BORROW_RECORD : has
+    BOOK ||--o{ RESERVATION : reserved_for
+    BORROW_RECORD ||--o| OVERDUE_RECORD : may_have
+    LIBRARIAN ||--o{ BORROW_RECORD : processes
+    BOOK ||--o{ MEDIA_ASSET : has
+
+    STUDENT {
+        varchar student_id PK
+        varchar name
+        enum gender
+        varchar department
+        varchar password_hash
+    }
+
+    LIBRARIAN {
+        varchar librarian_id PK
+        varchar name
+        varchar password_hash
+    }
+
+    BOOK {
+        int book_id PK
+        varchar isbn UK
+        varchar title
+        varchar author
+        varchar category_name
+        varchar publisher
+        int total_copies
+        int available_copies
+    }
+
+    BORROW_RECORD {
+        int record_id PK
+        varchar student_id FK
+        int book_id FK
+        date due_date
+        datetime return_date
+        enum status
+    }
+
+    RESERVATION {
+        int reservation_id PK
+        varchar student_id FK
+        int book_id FK
+        date expire_date
+        enum status
+    }
+
+    OVERDUE_RECORD {
+        int overdue_id PK
+        int record_id FK
+        int overdue_days
+        decimal fine_amount
+        enum status
+    }
+
+    MEDIA_ASSET {
+        int asset_id PK
+        enum ref_type
+        varchar ref_id
+        enum media_type
+        varchar file_path
+    }

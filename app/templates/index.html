@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="text-center py-5">
+  <h1 class="display-5">图书馆信息管理系统</h1>
+  <p class="lead text-muted">B/S 架构 · Flask + MySQL · 支持借阅、预定、违期管理与多媒体资源</p>
+  <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg">进入系统</a>
+</div>
+{% endblock %}

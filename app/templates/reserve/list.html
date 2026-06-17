@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}预定记录{% endblock %}
+{% block content %}
+<h2>预定记录</h2>
+{% if session.get('role') == 'student' %}
+<p class="text-muted">状态为「待取书」时，请点击「取书」完成借阅；也可取消尚未取书的预定。</p>
+{% else %}
+<p class="text-muted">馆员可代为确认学生预定取书。</p>
+{% endif %}
+<table class="table table-striped mt-3">
+  <thead><tr><th>编号</th><th>书名</th>{% if session.get('role')=='librarian' %}<th>学生</th>{% endif %}<th>预定日期</th><th>过期日期</th><th>状态</th><th>操作</th></tr></thead>
+  <tbody>
+  {% for r in reservations %}
+  <tr>
+    <td>{{ r.reservation_id }}</td>
+    <td><a href="{{ url_for('books.book_detail', book_id=r.book_id) }}">{{ r.title }}</a></td>
+    {% if session.get('role')=='librarian' %}<td>{{ r.student_name }} ({{ r.student_id }})</td>{% endif %}
+    <td>{{ r.reserve_date.strftime('%Y-%m-%d') if r.reserve_date else '' }}</td>
+    <td>{{ r.expire_date }}</td>
+    <td><span class="badge bg-{{ 'warning' if r.status=='待取书' else 'secondary' }}">{{ r.status }}</span></td>
+    <td>
+      {% if r.status == '待取书' %}
+      <form method="post" action="{{ url_for('reserve.pickup_reservation', reservation_id=r.reservation_id) }}" class="d-inline">
+        <button class="btn btn-sm btn-success">{{ '确认取书' if session.get('role')=='librarian' else '取书' }}</button>
+      </form>
+      <form method="post" action="{{ url_for('reserve.cancel_reservation', reservation_id=r.reservation_id) }}" class="d-inline">
+        <button class="btn btn-sm btn-outline-danger">取消</button>
+      </form>
+      {% if r.available_copies is defined and r.available_copies <= 0 %}
+      <span class="text-danger small d-block mt-1">暂无库存，请等待归还</span>
+      {% endif %}
+      {% else %}—{% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="text-muted">暂无预定</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
